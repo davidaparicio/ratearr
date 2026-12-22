@@ -14,9 +14,13 @@ async function manifestFor(browser: string): Promise<UserManifest> {
 }
 
 describe('manifest', () => {
+  it('declares that page titles are sent to the rating sources', async () => {
+    const gecko = (await manifestFor('firefox')).browser_specific_settings?.gecko;
+    expect(gecko?.data_collection_permissions).toEqual({ required: ['websiteContent'] });
+  });
+
   it('requires a Firefox version that supports the data collection declaration', async () => {
     const gecko = (await manifestFor('firefox')).browser_specific_settings?.gecko;
-    expect(gecko?.data_collection_permissions?.required).not.toHaveLength(0);
     // Built-in data consent starts with Firefox 140 on desktop.
     expect(Number.parseInt(gecko?.strict_min_version ?? '0', 10)).toBeGreaterThanOrEqual(140);
   });
