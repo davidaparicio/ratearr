@@ -16,10 +16,12 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "wxt build && playwright test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.9",
+    "@playwright/test": "1.63.0",
     "@types/node": "^26.2.0",
     "linkedom": "0.18.13",
     "typescript": "^7.0.2",
