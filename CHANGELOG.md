@@ -24,6 +24,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Titles with no TMDB votes no longer count as 0/10
 - Allociné and SensCritique no longer show the rating of a remake or sequel from another year
 - Allociné, Letterboxd and Télérama being blocked or down is retried instead of cached as "not found"
+- Netflix, Prime Video and Disney+ titles are recognised in more languages and page title formats
+- In-app navigation no longer looks up the previous page's title
+- Allociné listing pages are no longer looked up as films, nor scores read from other films' cards
+- IMDb episode pages show the ratings of the series
 - IMDb, Rotten Tomatoes and Metacritic are retried when TMDB failed to give the IMDb id
 
 ## [0.1.0] - 2026-08-17

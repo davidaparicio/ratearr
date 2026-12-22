@@ -20,9 +20,18 @@ export function parseAllocineHtml(html: string, pageUrl: string): AllocineRating
   const ratingBlocks = html.match(/rating-item[\s\S]*?(?=rating-item|$)/gi);
   if (!ratingBlocks) return null;
 
+  // Cards of other films further down use the same markup. The page's own
+  // ratings come first, as Presse, Spectateurs, then the user's friends.
+  const seen = new Set<string>();
   for (const block of ratingBlocks) {
+    if (block.includes('js-user-friends-rating')) break;
     const noteMatch = block.match(/stareval-note[^>]*>([^<]+)/);
     if (!noteMatch) continue;
+    const label = block.match(/(Presse|Spectateur)s?\s/i)?.[1]?.toLowerCase();
+    if (!label) continue;
+    if (seen.has(label) || (label === 'presse' && seen.has('spectateur'))) break;
+    seen.add(label);
+
     const rawScore = noteMatch[1]!.trim();
     if (rawScore === '--' || rawScore === '') continue;
     const value = parseFloat(rawScore.replace(',', '.'));
@@ -31,9 +40,9 @@ export function parseAllocineHtml(html: string, pageUrl: string): AllocineRating
     const countMatch = block.match(/stareval-review[^>]*>\s*(\d[\d\s]*)\s*(?:notes|critiques)/i);
     const count = countMatch ? parseInt(countMatch[1]!.replace(/\s/g, ''), 10) : undefined;
 
-    if (/Presse\s/i.test(block)) {
+    if (label === 'presse') {
       result.presse = { value, count };
-    } else if (/Spectateurs?\s/i.test(block)) {
+    } else {
       result.spectateurs = { value, count };
     }
   }

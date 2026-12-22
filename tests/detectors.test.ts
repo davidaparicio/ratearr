@@ -115,3 +115,12 @@ describe('allocineDetector.matches', () => {
     ).toBe(false);
   });
 });
+
+describe('allocineDetector — listings', () => {
+  it.each(['/film/meilleurs/', '/film/aucinema/', '/series/top/', '/film/'])(
+    'does not match %s',
+    (path) => {
+      expect(allocineDetector.matches(new URL(path, 'https://www.allocine.fr'))).toBe(false);
+    },
+  );
+});

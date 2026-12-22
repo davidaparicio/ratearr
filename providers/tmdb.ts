@@ -101,7 +101,12 @@ async function resolveByImdbId(
   const movie = data.movie_results?.[0];
   const tv = data.tv_results?.[0];
   const result = movie || tv;
-  if (!result) return null;
+  if (!result) {
+    // An episode or season page: rate the series it belongs to.
+    const showId = (data.tv_episode_results?.[0] ?? data.tv_season_results?.[0])?.show_id;
+    if (!showId) return null;
+    return resolveByTmdbId({ ...query, mediaType: 'tv', ids: { tmdb: showId } }, settings);
+  }
   const mediaType = movie ? ('movie' as const) : ('tv' as const);
   return {
     resolved: {
@@ -230,7 +235,11 @@ export async function resolveTitle(
   settings: Settings,
 ): Promise<ResolutionResult | null> {
   if (query.ids.tmdb) return resolveByTmdbId(query, settings);
-  if (query.ids.imdb) return resolveByImdbId(query, settings);
+  if (query.ids.imdb) {
+    const byImdbId = await resolveByImdbId(query, settings);
+    // TMDB may not have the IMDb id of a recent title yet.
+    if (byImdbId || !query.title) return byImdbId;
+  }
   const byTitle = await resolveByTitleSearch(query, settings);
   // e.g. a localized or re-release title the page shows, with the original alongside
   if (!byTitle && query.originalTitle && query.originalTitle !== query.title) {

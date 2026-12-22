@@ -1,4 +1,5 @@
 import type { MediaType } from '../utils/types';
+import { streamingTitleOf } from './streaming-title';
 import type { SiteDetector } from './types';
 
 const DISNEY_TITLE_REGEX = /^\/(movies|series)\/([^/]+)\/([^/]+)/;
@@ -17,11 +18,7 @@ export const disneyPlusDetector: SiteDetector = {
     let mediaType: MediaType | undefined;
     if (pathMatch) mediaType = pathMatch[1] === 'series' ? 'tv' : 'movie';
 
-    const rawTitle =
-      doc.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content || doc.title;
-    if (!rawTitle) return null;
-
-    const title = rawTitle.replace(/\s*[|–]\s*Disney\+.*$/i, '').trim();
+    const title = streamingTitleOf(doc, 'Disney\\+');
     if (!title) return null;
 
     return {
