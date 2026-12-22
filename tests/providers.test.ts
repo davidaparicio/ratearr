@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { omdbProvider, parseOmdbResponse } from '../providers/omdb';
+import { parseTmdbDetail } from '../providers/tmdb';
 import { DEFAULT_SETTINGS } from '../utils/settings';
 import inceptionFixture from './fixtures/omdb-inception.json';
 import naFixture from './fixtures/omdb-na-ratings.json';
@@ -89,5 +90,21 @@ describe('omdbProvider.fetchRatings — HTTP 401', () => {
     expect(
       results.every((r) => r.status === 'unavailable' && r.reasonKey === 'err_rate_limit'),
     ).toBe(true);
+  });
+});
+
+describe('parseTmdbDetail', () => {
+  it('returns the rating of a title with votes', () => {
+    expect(parseTmdbDetail({ vote_average: 7.46, vote_count: 12 })).toMatchObject({
+      status: 'ok',
+      rating: { value: 7.5, count: 12 },
+    });
+  });
+
+  it('treats a title without votes as unrated, not as 0 / 10', () => {
+    expect(parseTmdbDetail({ vote_average: 0, vote_count: 0 })).toMatchObject({
+      status: 'unavailable',
+      source: 'tmdb',
+    });
   });
 });

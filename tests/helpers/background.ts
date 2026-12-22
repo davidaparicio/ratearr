@@ -34,7 +34,16 @@ export async function startBackground(
   const action = fakeBrowser.action as unknown as Record<string, unknown>;
   const setBadgeText = vi.fn(async (_details: { tabId?: number; text: string }) => {});
   action.setBadgeText = setBadgeText;
-  action.setBadgeBackgroundColor = vi.fn(async () => {});
+  // Like browsers, falls back to the default when the tab has no value of its own.
+  const badgeColors = new Map<number, string>();
+  action.setBadgeBackgroundColor = vi.fn(
+    async ({ tabId, color }: { tabId: number; color: string }) => {
+      badgeColors.set(tabId, color);
+    },
+  );
+  action.getBadgeBackgroundColor = vi.fn(
+    async ({ tabId }: { tabId?: number }) => badgeColors.get(tabId ?? -1) ?? 'default',
+  );
   // Rejects like Chrome does without a user gesture.
   action.openPopup = vi.fn(async () => {
     throw new Error('openPopup requires a user gesture');
@@ -57,8 +66,15 @@ export async function startBackground(
 
   async function send(message: Msg | Record<string, unknown>, tabId?: number) {
     const sender = (tabId != null ? { tab: { id: tabId } } : {}) as Browser.runtime.MessageSender;
-    const [response] = await fakeBrowser.runtime.onMessage.trigger(message, sender, () => {});
-    return response as Msg | undefined;
+    // Answers count only through sendResponse with `true` returned: Chrome
+    // before 148 ignores a promise returned by the listener.
+    return new Promise<Msg | undefined>((resolve) => {
+      fakeBrowser.runtime.onMessage
+        .trigger(message, sender, (response?: unknown) => resolve(response as Msg))
+        .then(([result]) => {
+          if ((result as unknown) !== true) resolve(undefined);
+        });
+    });
   }
 
   return {
@@ -70,6 +86,16 @@ export async function startBackground(
     clickContextMenu(selectionText: string, tabId: number) {
       const listener = onMenuClicked.mock.calls[0]![0];
       listener({ menuItemId: 'ratearr-lookup', selectionText }, { id: tabId });
+    },
+    /** The tab reports a status change; a new document resets its badge values. */
+    async tabStatus(
+      tabId: number,
+      status: 'loading' | 'complete',
+      { newDocument }: { newDocument: boolean },
+    ) {
+      if (newDocument) badgeColors.delete(tabId);
+      await fakeBrowser.tabs.onUpdated.trigger(tabId, { status }, {} as never);
+      await new Promise((r) => setTimeout(r, 0));
     },
     detect: (query: TitleQuery, tabId: number) => send({ kind: 'title-detected', query }, tabId),
     async panel(tabId: number): Promise<{ state: PanelState; data: RatingsPanelData | null }> {

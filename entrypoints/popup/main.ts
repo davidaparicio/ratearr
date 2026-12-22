@@ -53,7 +53,7 @@ const MAX_POLL = 25;
 function render(app: HTMLElement, state: PanelState, data: RatingsPanelData | null, tabId: number) {
   if (state === 'loading') {
     if (pollCount >= MAX_POLL) {
-      renderError(app);
+      renderError(app, tabId);
       return;
     }
     pollCount++;
@@ -64,7 +64,11 @@ function render(app: HTMLElement, state: PanelState, data: RatingsPanelData | nu
   }
   pollCount = 0;
   if (state === 'error') {
-    renderError(app);
+    renderError(app, tabId);
+    return;
+  }
+  if (state === 'no-key') {
+    renderNoKey(app);
     return;
   }
   if (state === 'not-found') {
@@ -100,7 +104,19 @@ function renderLoading(app: HTMLElement) {
   app.appendChild(p);
 }
 
-function renderError(app: HTMLElement) {
+function renderError(app: HTMLElement, tabId: number) {
+  renderProblem(app, t('popup_error'));
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  actions.appendChild(createRefreshButton(app, tabId));
+  app.appendChild(actions);
+}
+
+function renderNoKey(app: HTMLElement) {
+  renderProblem(app, t('popup_noTmdbKey'));
+}
+
+function renderProblem(app: HTMLElement, message: string) {
   app.innerHTML = '';
   const h = document.createElement('h1');
   h.textContent = 'Ratearr';
@@ -108,7 +124,7 @@ function renderError(app: HTMLElement) {
   const p = document.createElement('p');
   p.id = 'status';
   p.className = 'error';
-  p.textContent = t('popup_error');
+  p.textContent = message;
   app.appendChild(p);
   const link = document.createElement('a');
   link.href = '#';
@@ -532,18 +548,23 @@ function renderAlternatives(
   return section;
 }
 
-function renderActions(data: RatingsPanelData, tabId: number, app: HTMLElement): HTMLElement {
-  const actions = document.createElement('div');
-  actions.className = 'actions';
+function createRefreshButton(app: HTMLElement, tabId: number): HTMLElement {
   const refreshBtn = document.createElement('button');
   refreshBtn.textContent = t('popup_refresh');
   refreshBtn.addEventListener('click', () => {
+    pollCount = 0;
     browser.runtime.sendMessage({ kind: 'refresh', tabId } as Msg).catch(() => {});
     renderLoading(app);
     clearTimeout(pollTimer!);
     pollTimer = setTimeout(() => init(), 1500);
   });
-  actions.appendChild(refreshBtn);
+  return refreshBtn;
+}
+
+function renderActions(data: RatingsPanelData, tabId: number, app: HTMLElement): HTMLElement {
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  actions.appendChild(createRefreshButton(app, tabId));
 
   const shareBtn = document.createElement('button');
   shareBtn.textContent = t('popup_share');

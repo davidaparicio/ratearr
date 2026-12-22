@@ -92,9 +92,10 @@ To build from source:
   npm install
   npm run build:firefox
 
-The extension requires two user-provided API keys (TMDB + OMDb) configured
-in the options page. Without them, only Allociné, SensCritique, Letterboxd,
-and Télérama sources work.
+The extension requires a user-provided TMDB API key (free), configured in the
+options page: every lookup starts by resolving the title on TMDB, so without
+it no ratings are shown. An OMDb key is optional; without it the IMDb, Rotten
+Tomatoes and Metacritic ratings are unavailable.
 
 No remote code is loaded. All API calls are data-only (JSON/HTML) over HTTPS.
 No user data is collected or transmitted beyond movie titles sent to rating APIs.

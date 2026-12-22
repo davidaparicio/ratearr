@@ -1,7 +1,13 @@
-import type { Browser } from 'wxt/browser';
 import type { MediaType, RatingsPanelData, TitleQuery } from './types';
 
-export type PanelState = 'idle' | 'loading' | 'ready' | 'no-title' | 'error' | 'not-found';
+export type PanelState =
+  | 'idle'
+  | 'loading'
+  | 'ready'
+  | 'no-title'
+  | 'error'
+  | 'not-found'
+  | 'no-key';
 
 export type Msg =
   | { kind: 'title-detected'; query: TitleQuery }
@@ -13,20 +19,4 @@ export type Msg =
 
 export function sendToBackground(msg: Msg): Promise<Msg> {
   return browser.runtime.sendMessage(msg);
-}
-
-export function onMessage(
-  handler: (
-    msg: Msg,
-    sender: Browser.runtime.MessageSender,
-  ) => Promise<Msg | undefined> | undefined,
-): void {
-  browser.runtime.onMessage.addListener(
-    (message: unknown, sender: Browser.runtime.MessageSender) => {
-      const msg = message as Msg;
-      const result = handler(msg, sender);
-      if (result instanceof Promise) return result;
-      return undefined;
-    },
-  );
 }
