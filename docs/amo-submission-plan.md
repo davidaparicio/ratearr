@@ -6,27 +6,26 @@
 
 - [x] `manifest.json` with gecko id `ratearr@davidaparicio.fr`
 - [x] `data_collection_permissions` declared (`required: ["none"]`)
-- [x] `strict_min_version: "140.0"` (satisfies `data_collection_permissions` requirement)
-- [x] `web-ext lint` passes (0 errors, 1 Android-only warning)
+- [x] `strict_min_version: "121.0"`
+- [x] `web-ext lint` passes (0 errors, 2 warnings: `data_collection_permissions` needs Firefox 140, or 142 on Android, and is ignored by older versions)
 - [x] LICENSE file (MIT)
-- [x] PRIVACY.md (lists all 6 API services and 11 detection sites)
-- [x] Build: `npm run build:firefox` produces `.output/firefox-mv2/` (~100 KB)
-- [x] 102 tests passing
+- [x] PRIVACY.md (lists all 6 API services and 9 detection sites)
+- [x] Build: `npm run build:firefox` produces `.output/firefox-mv2/` (~130 KB)
+- [x] 326 tests passing
 - [x] All strings i18n'd (5 locales: EN, FR, ES, DE, IT)
 
-### Before submission (manual steps)
+### Before submitting a version (manual steps)
 
-- [ ] **Create a Mozilla Developer account** at https://addons.mozilla.org/developers/
-- [ ] **Package the extension**: `npm run zip:firefox` → produces `.output/ratearr-X.Y.Z-firefox.zip`
-- [ ] **Bump version** in `package.json` (currently `0.1.0` → suggest `2.0.0`)
+- [ ] **Bump version** in `package.json` (currently `1.0.3`) and move the changelog's Unreleased entries under it
+- [ ] **Unset `WXT_TMDB_API_KEY`** (no value in `.env` or `.env.local`): a key set there is written in plain text into the package
+- [ ] **Package the extension**: `npm run zip:firefox` → produces `.output/ratearr-X.Y.Z-firefox.zip` and `.output/ratearr-X.Y.Z-sources.zip`
 - [ ] **Take screenshots** (1280×800 recommended):
   - Popup with ratings for a popular movie (Inception, Gladiator)
   - Popup in dark mode
   - Options page showing source toggles and weights
   - Context menu "Get movie rating" on selected text
-- [ ] **Prepare source code ZIP** — required because WXT bundles the code:
-  - Include the full repo (minus `node_modules/`, `.output/`)
-  - Include `package-lock.json` for reproducible builds
+- [ ] **Check the source code ZIP** (`-sources.zip` above) — required because WXT bundles the code:
+  - Includes `package-lock.json` for reproducible builds
   - README with build instructions:
     ```
     OS: any (macOS/Linux/Windows)
@@ -40,7 +39,7 @@
 | Field | Value |
 |-------|-------|
 | **Name** | Ratearr |
-| **Summary** | Aggregated movie & TV ratings from 10 sources: TMDB, IMDb, Rotten Tomatoes, Metacritic, Allociné, SensCritique, Letterboxd, and more. |
+| **Summary** | Aggregated movie & TV ratings from 10 sources: TMDB, IMDb, Rotten Tomatoes, Metacritic, Allociné, SensCritique, Letterboxd, Télérama. |
 | **Description** | See below |
 | **Categories** | Entertainment, Search Tools |
 | **License** | MIT |
@@ -56,27 +55,34 @@
 Ratearr shows you aggregated movie & TV ratings from 10 sources in one popup.
 
 RATING SOURCES
-• TMDB, IMDb, Rotten Tomatoes, Metacritic
+• TMDB
+• IMDb, Rotten Tomatoes, Metacritic (through OMDb, when it has them)
 • Allociné (Presse + Spectateurs)
-• SensCritique, Letterboxd
-• Télérama (critic + subscriber, optional)
+• SensCritique
+• Letterboxd (films only)
+• Télérama (critic + subscribers, films only, off by default)
+
+API KEYS
+Ratearr needs a free TMDB API key: every lookup starts there. IMDb, Rotten Tomatoes and Metacritic also need an OMDb API key. You add both on the settings page, which links to where to get them.
 
 DETECTION SITES
 Works automatically on: IMDb, TMDB, Allociné, Netflix, Prime Video, Disney+, Letterboxd, SensCritique, Wikipedia (EN/FR/ES/DE/IT).
 
-Also works via right-click → "Get movie rating" on any selected text.
+Also works via right-click → "Get movie rating" on text you select on any page.
 
 FEATURES
-• Weighted aggregate score with customizable source weights
+• Aggregate score out of 10, with adjustable source weights
+• Critics vs. audience comparison
+• Where to watch (JustWatch data, via TMDB)
 • Keyboard shortcut (Alt+R)
 • Dark mode (auto/light/dark)
-• Copy or Share ratings with friends
-• Export/import settings
+• Copy or share ratings
+• Export/import settings (API keys are left out)
 • Badge color thresholds (green/yellow/red)
-• Bilingual: EN, FR, ES, DE, IT
+• 5 languages: English, French, German, Spanish, Italian
 
 PRIVACY
-No data collection. No analytics. No tracking. Your browser talks directly to the APIs — no backend server. API keys stored locally.
+No analytics, no tracking, no Ratearr server. The titles you look up go from your browser directly to the rating services. Your API keys and settings are kept in your browser's extension storage, and are copied to your other devices if Firefox Sync is on for add-ons. Cached ratings stay on your device.
 
 OPEN SOURCE
 MIT license — https://github.com/davidaparicio/ratearr
@@ -98,7 +104,11 @@ it no ratings are shown. An OMDb key is optional; without it the IMDb, Rotten
 Tomatoes and Metacritic ratings are unavailable.
 
 No remote code is loaded. All API calls are data-only (JSON/HTML) over HTTPS.
-No user data is collected or transmitted beyond movie titles sent to rating APIs.
+The extension has no server and no analytics. Data sent, always to the rating
+services: the title, year or IMDb/TMDB ID being looked up, and the user's own API
+keys, each to its own service (TMDB, OMDb). Télérama requests, off by default,
+include the user's existing Télérama cookies. API keys and settings are kept in
+storage.sync; cached ratings in storage.local.
 ```
 
 ## Submission steps

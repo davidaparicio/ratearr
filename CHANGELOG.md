@@ -7,15 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ## [Unreleased]
 
 ### Added
-- LICENSE (MIT), PRIVACY.md, CHANGELOG.md
-- CI workflow (GitHub Actions) — type check, tests, Chrome + Firefox builds
-- Store assets directory with submission checklist
-- Multi-browser build docs in README (Chrome, Firefox, Edge, Opera, Safari)
-- v1.1/v1.2/v2 roadmap in `docs/roadmap.md`
+- "Did you mean?" offers up to 7 other titles, and stays available after picking one
 
 ### Changed
-- Firefox manifest now declares `data_collection_permissions` (AMO requirement since Nov 2025)
-- Removed `suppressWarnings: { firefoxDataCollection: true }` workaround
+- Refresh fetches the ratings again instead of returning the cached ones
+- An invalid OMDb key and an exhausted OMDb daily limit are reported as such
+- The remaining untranslated interface text is translated, and text contrast and screen-reader labels are improved
+- README, privacy policy and store listing corrected: 10 sources, 5 languages, the `WXT_TMDB_API_KEY` variable, and where API keys are stored
 - The popup says when the TMDB API key is missing, and offers Refresh after an error
 
 ### Fixed
@@ -29,6 +27,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Allociné listing pages are no longer looked up as films, nor scores read from other films' cards
 - IMDb episode pages show the ratings of the series
 - IMDb, Rotten Tomatoes and Metacritic are retried when TMDB failed to give the IMDb id
+- Sources turned off in the options no longer appear or count towards the score
+- Enabling a source or adding an OMDb key takes effect on titles already cached
+- Films and series are matched by title before year, so unrelated titles are no longer picked
+- Netflix, Prime Video and right-click lookups find series as well as films
+- Wikipedia articles that aren't about a film or series are no longer looked up
+- Lookups no longer stay stuck on "loading", and every request has a time limit
+
+### Security
+- API keys are left out of exported settings files
+- Imported settings are validated
+- The unused `activeTab` permission and optional technical data collection are removed
+- Links built from API data are shown only if they are https
+
+## [1.0.3] - 2026-08-28
+
+### Added
+- Allociné's search page and Télérama's review pages are searched when the first lookup finds nothing
+- Allociné, SensCritique and Télérama are searched with both the original and the English title
+
+### Fixed
+- Allociné, SensCritique, Letterboxd and Télérama no longer show the rating of an unrelated title
+
+## [1.0.0] - 2026-08-21
+
+### Added
+- 4 rating sources, for 10 in total: SensCritique, Letterboxd, Télérama and Télérama Abonnés (both Télérama sources are off by default)
+- Title detection on Netflix, Prime Video, Disney+, Letterboxd, SensCritique and Wikipedia
+- Allociné ratings for TV series
+- German, Spanish and Italian, for 5 languages in total
+- Critics vs. audience comparison, and "Where to watch" (JustWatch data, via TMDB)
+- Source weights, badge color thresholds, and a light/dark theme
+- Copy and Share buttons, and the Alt+R keyboard shortcut
+- Settings export and import
+- LICENSE (MIT), PRIVACY.md, CHANGELOG.md
+- CI workflow (GitHub Actions) — lint, i18n check, type check, tests, Chrome + Firefox builds
+- Store assets directory, and multi-browser build docs in the README
+
+### Changed
+- Firefox manifest now declares `data_collection_permissions` (AMO requirement since Nov 2025)
+- The popup tells an error apart from a page without a title
 
 ## [0.1.0] - 2026-08-17
 
