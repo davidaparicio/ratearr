@@ -1,7 +1,8 @@
 import { dbg } from '../utils/debug';
-import { fetchWithTimeout } from '../utils/http';
-import { rankByTitleMatch } from '../utils/normalize';
+import { fetchWithTimeout, pageExists } from '../utils/http';
+import { rankByTitleMatch, yearsCompatible } from '../utils/normalize';
 import type { MediaType, RatingResult, ResolvedTitle } from '../utils/types';
+import { firstFound } from './first-found';
 import type { RatingProvider } from './types';
 
 const ALLOCINE_BASE = 'https://www.allocine.fr';
@@ -49,19 +50,25 @@ export interface AutocompleteResult {
   data?: { year?: string };
 }
 
+function autocompleteYear(r: AutocompleteResult): number | undefined {
+  return r.data?.year ? parseInt(r.data.year, 10) : undefined;
+}
+
 export function pickBestAutocompleteMatch(
   results: AutocompleteResult[],
   title: string,
   entityFilter: string,
   year?: number,
 ): AutocompleteResult | null {
-  const matches = results.filter((r) => r.entity_type === entityFilter);
+  const matches = results.filter(
+    (r) => r.entity_type === entityFilter && yearsCompatible(autocompleteYear(r), year),
+  );
   if (matches.length === 0) return null;
 
   const ranked = rankByTitleMatch(matches, title, year, {
     getTitle: (r) => r.label || '',
     getAltTitle: (r) => r.original_label || '',
-    getYear: (r) => (r.data?.year ? parseInt(r.data.year, 10) : undefined),
+    getYear: autocompleteYear,
   });
 
   const best = ranked[0]!;
@@ -87,7 +94,7 @@ async function searchByAutocomplete(
   url.searchParams.set('q', title);
 
   const resp = await fetchWithTimeout(url.toString());
-  if (!resp.ok) return null;
+  if (!pageExists(resp, 'allocine')) return null;
   const json = await resp.json();
   const results: AutocompleteResult[] = json.results || [];
   dbg(
@@ -142,10 +149,12 @@ export function parseSearchPageEntities(
     const entity = val as { title?: string; releaseDate?: string };
     if (!entity.title) continue;
     const releaseYear = entity.releaseDate?.match(/^(\d{4})/)?.[1];
+    const candidateYear = releaseYear ? parseInt(releaseYear, 10) : undefined;
+    if (!yearsCompatible(candidateYear, year)) continue;
     candidates.push({
       id: decoded.slice(prefix.length),
       title: entity.title,
-      year: releaseYear ? parseInt(releaseYear, 10) : undefined,
+      year: candidateYear,
     });
   }
 
@@ -170,7 +179,7 @@ async function searchByPage(
 ): Promise<string | null> {
   const url = `${ALLOCINE_BASE}/rechercher/?q=${encodeURIComponent(title)}`;
   const resp = await fetchWithTimeout(url);
-  if (!resp.ok) return null;
+  if (!pageExists(resp, 'allocine')) return null;
 
   const html = await resp.text();
   const entityId = parseSearchPageEntities(html, title, mediaType, year);
@@ -186,10 +195,9 @@ async function searchAllocine(
   mediaType: MediaType,
   year?: number,
 ): Promise<string | null> {
-  const fromAutocomplete = await searchByAutocomplete(title, mediaType, year);
-  if (fromAutocomplete) return fromAutocomplete;
-
-  return searchByPage(title, mediaType, year);
+  return firstFound([searchByAutocomplete, searchByPage], (search) =>
+    search(title, mediaType, year),
+  );
 }
 
 export const allocineProvider: RatingProvider = {
@@ -205,11 +213,9 @@ export const allocineProvider: RatingProvider = {
       ? [resolved.localizedTitle, resolved.title]
       : [resolved.title];
 
-    let pageUrl: string | null = null;
-    for (const t of titlesToTry) {
-      pageUrl = await searchAllocine(t, resolved.mediaType, resolved.year);
-      if (pageUrl) break;
-    }
+    const pageUrl = await firstFound(titlesToTry, (t) =>
+      searchAllocine(t, resolved.mediaType, resolved.year),
+    );
 
     if (!pageUrl) {
       return [

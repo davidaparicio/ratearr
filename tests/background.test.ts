@@ -328,6 +328,53 @@ describe('background pipeline — failed lookups', () => {
   });
 });
 
+describe('background pipeline — temporary provider failures', () => {
+  const query = { title: 'Fast', ids: {}, sourceSite: 'test' };
+  const tmdb = tmdbOnly([{ id: 2, title: 'Fast', release_date: '2020-01-01' }]);
+  const resultOf = (data: RatingsPanelData | null, source: string) =>
+    data!.results.find((r) => (r.status === 'ok' ? r.rating.source : r.source) === source);
+
+  it('retries OMDb on the next visit when TMDB could not give the IMDb id', async () => {
+    let down = true;
+    const bg = await startBackground(
+      (url) => {
+        if (url.pathname.endsWith('/external_ids'))
+          return down ? json({}, 500) : json({ imdb_id: 'tt1' });
+        if (url.hostname === 'www.omdbapi.com')
+          return json({ Response: 'True', imdbRating: '8.0', Ratings: [] });
+        return tmdb(url);
+      },
+      { omdbApiKey: 'k' },
+    );
+    await bg.detect(query, TAB);
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('ready'));
+    expect(resultOf((await bg.panel(TAB)).data, 'imdb')).toMatchObject({
+      reasonKey: 'err_network',
+    });
+
+    down = false;
+    await bg.detect(query, TAB);
+    await vi.waitFor(async () =>
+      expect(resultOf((await bg.panel(TAB)).data, 'imdb')).toMatchObject({ status: 'ok' }),
+    );
+  });
+
+  it('retries a blocked site on the next visit, but not a title it does not have', async () => {
+    const bg = await startBackground((url) =>
+      url.hostname === 'www.allocine.fr' ? json({}, 403) : tmdb(url),
+    );
+    await bg.detect(query, TAB);
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('ready'));
+    bg.fetchMock.mockClear();
+
+    await bg.detect(query, TAB);
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('ready'));
+    const hosts = bg.fetchMock.mock.calls.map(([u]) => new URL(String(u)).hostname);
+    expect(hosts).toContain('www.allocine.fr');
+    expect(hosts).not.toContain('letterboxd.com');
+  });
+});
+
 describe('background pipeline — context menu', () => {
   it('tidies and caps the selected text before looking it up', async () => {
     const bg = await startBackground(() => notFound());

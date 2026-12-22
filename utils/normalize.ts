@@ -39,6 +39,14 @@ function isYearClose(year: number | undefined, queryYear: number | undefined): b
   return year != null && queryYear != null && Math.abs(year - queryYear) <= 1;
 }
 
+/**
+ * False when both years are known and too far apart to be the same title:
+ * then it is a remake, a sequel or a namesake, however well the title matches.
+ */
+export function yearsCompatible(year: number | undefined, queryYear: number | undefined): boolean {
+  return !year || !queryYear || isYearClose(year, queryYear);
+}
+
 export interface TitleAccessors<T> {
   getTitle: (item: T) => string;
   getAltTitle: (item: T) => string;

@@ -1,7 +1,8 @@
 import { dbg } from '../utils/debug';
-import { fetchWithTimeout } from '../utils/http';
-import { rankByTitleMatch, titleSimilarity } from '../utils/normalize';
+import { fetchWithTimeout, pageExists } from '../utils/http';
+import { rankByTitleMatch, titleSimilarity, yearsCompatible } from '../utils/normalize';
 import type { RatingResult, ResolvedTitle } from '../utils/types';
+import { firstFound } from './first-found';
 import type { RatingProvider } from './types';
 
 const TLR_BASE = 'https://www.telerama.fr';
@@ -73,7 +74,7 @@ export function pickBestFilmHref(hrefs: string[], title: string, year?: number):
   const candidates = hrefs
     .map((href) => ({ href, ...parseFilmHref(href) }))
     // A slug year far from ours is another film with the same title (a remake).
-    .filter((c) => !year || c.year == null || Math.abs(c.year - year) <= 1);
+    .filter((c) => yearsCompatible(c.year, year));
   const ranked = rankByTitleMatch(candidates, title, year, {
     getTitle: (c) => c.title,
     getAltTitle: () => '',
@@ -96,7 +97,7 @@ export function pickBestCritiqueHref(hrefs: string[], title: string): string | n
 async function findFilmUrl(title: string, year?: number): Promise<string | null> {
   const url = `${TLR_SEARCH}?q=${encodeURIComponent(title)}`;
   const resp = await fetchWithTimeout(url, { credentials: 'include' });
-  if (!resp.ok) return null;
+  if (!pageExists(resp, 'telerama')) return null;
 
   const html = await resp.text();
 
@@ -118,7 +119,7 @@ async function fetchTeleramaRatings(title: string, year?: number): Promise<Teler
   if (!filmUrl) return null;
 
   const resp = await fetchWithTimeout(filmUrl, { credentials: 'include' });
-  if (!resp.ok) return null;
+  if (!pageExists(resp, 'telerama')) return null;
 
   const html = await resp.text();
   if (html.includes('data-page="home_cinema"')) return null;
@@ -160,11 +161,7 @@ export const teleramaProvider: RatingProvider = {
         ? [resolved.localizedTitle, resolved.title]
         : [resolved.title];
 
-      let ratings: Awaited<ReturnType<typeof fetchTeleramaRatings>> = null;
-      for (const t of titlesToTry) {
-        ratings = await fetchTeleramaRatings(t, resolved.year);
-        if (ratings) break;
-      }
+      const ratings = await firstFound(titlesToTry, (t) => fetchTeleramaRatings(t, resolved.year));
 
       if (!ratings) {
         return this.produces.map((source) => ({

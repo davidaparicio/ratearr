@@ -1,8 +1,9 @@
 import { dbg } from '../utils/debug';
 import { fetchWithTimeout } from '../utils/http';
-import { rankByTitleMatch } from '../utils/normalize';
+import { rankByTitleMatch, yearsCompatible } from '../utils/normalize';
 import type { RatingResult, ResolvedTitle } from '../utils/types';
 import { httpsUrl } from '../utils/url';
+import { firstFound } from './first-found';
 import type { RatingProvider } from './types';
 
 const SC_GRAPHQL = 'https://apollo.senscritique.com/';
@@ -47,7 +48,8 @@ export function filterAndRankProducts(
   const universe = mediaType === 'tv' ? SC_UNIVERSE_TV : SC_UNIVERSE_FILM;
   const products = items
     .map((i) => i.product)
-    .filter((p): p is ScProduct => p != null && p.universe === universe);
+    .filter((p): p is ScProduct => p != null && p.universe === universe)
+    .filter((p) => yearsCompatible(p.year_of_production ?? undefined, year));
 
   if (products.length === 0) return null;
 
@@ -111,24 +113,16 @@ export const senscritiqueProvider: RatingProvider = {
       ? [resolved.localizedTitle, resolved.title]
       : [resolved.title];
 
-    let product: Awaited<ReturnType<typeof searchSensCritique>> = null;
-    const errors: unknown[] = [];
-    for (const t of titlesToTry) {
-      try {
-        product = await searchSensCritique(t, resolved.mediaType, resolved.year);
-      } catch (err) {
-        errors.push(err);
-        continue;
-      }
-      if (product?.rating != null) break;
-    }
-    // Every search failed: surface it as a network error rather than "not found".
-    if (errors.length === titlesToTry.length) throw errors[0];
+    const found = await firstFound(titlesToTry, async (t) => {
+      const product = await searchSensCritique(t, resolved.mediaType, resolved.year);
+      return product?.rating != null ? { product, rating: product.rating } : null;
+    });
 
-    if (!product || product.rating == null) {
+    if (!found) {
       return [{ status: 'unavailable', source: 'senscritique', reasonKey: 'err_not_found' }];
     }
 
+    const { product, rating } = found;
     const count = await getProductStats(product.id);
 
     return [
@@ -136,7 +130,7 @@ export const senscritiqueProvider: RatingProvider = {
         status: 'ok',
         rating: {
           source: 'senscritique',
-          value: product.rating,
+          value: rating,
           scale: 10,
           count,
           // Concatenating would let a value like "@other.host/" change the link's host.

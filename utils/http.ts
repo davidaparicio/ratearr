@@ -11,3 +11,14 @@ export function fetchWithTimeout(
 ): Promise<Response> {
   return fetch(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
 }
+
+/**
+ * Whether the page exists. Any failure other than "no such page" (blocked,
+ * rate-limited, server down) throws, so it is reported as a network error and
+ * retried rather than cached as "not found".
+ */
+export function pageExists(resp: Response, source: string): boolean {
+  if (resp.ok) return true;
+  if (resp.status === 404 || resp.status === 410) return false;
+  throw new Error(`${source}_http_${resp.status}`);
+}
