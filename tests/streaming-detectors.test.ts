@@ -1,3 +1,4 @@
+import { parseHTML } from 'linkedom';
 import { describe, expect, it } from 'vitest';
 import { disneyPlusDetector } from '../detectors/disneyplus';
 import { netflixDetector } from '../detectors/netflix';
@@ -79,5 +80,49 @@ describe('disneyPlusDetector', () => {
 
   it('is found by registry', () => {
     expect(getDetector('www.disneyplus.com')).toBe(disneyPlusDetector);
+  });
+});
+
+describe('streaming page titles', () => {
+  const titleOn = (url: string, title: string, og?: string) => {
+    const meta = og ? `<meta property="og:title" content="${og}">` : '';
+    const { document } = parseHTML(`<html><head><title>${title}</title>${meta}</head></html>`);
+    const u = new URL(url);
+    return getDetector(u.hostname)!.extract(document as unknown as Document, u)?.title;
+  };
+  const netflix = 'https://www.netflix.com/title/1';
+  const prime = 'https://www.primevideo.com/detail/X';
+  const disney = 'https://www.disneyplus.com/browse/entity-ab12';
+
+  it.each([
+    [netflix, 'Watch Inception | Netflix', 'Inception'],
+    [netflix, 'Watch Inception | Netflix Official Site', 'Inception'],
+    [netflix, 'Regarder Stranger Things | Site officiel de Netflix', 'Stranger Things'],
+    [netflix, 'Dark ansehen | Offizielle Netflix-Website', 'Dark'],
+    [netflix, 'Ver Elite | Sitio oficial de Netflix', 'Elite'],
+    [netflix, 'Watch Mission: Impossible – Fallout | Netflix', 'Mission: Impossible – Fallout'],
+    [prime, 'Prime Video: Inception', 'Inception'],
+    [prime, 'Prime Video: The Boys - Season 4', 'The Boys'],
+    [prime, 'Watch The Boys – Season 1 | Prime Video', 'The Boys'],
+    [disney, 'Watch Loki | Full episodes | Disney+', 'Loki'],
+    [disney, 'Frozen | Disney+', 'Frozen'],
+    [netflix, 'Verónica', 'Verónica'],
+  ])('%s "%s" → %s', (url, title, expected) => {
+    expect(titleOn(url, title)).toBe(expected);
+  });
+
+  it.each([
+    [netflix, 'Netflix'],
+    [netflix, 'Netflix - Watch TV Shows Online'],
+    [prime, 'Prime Video'],
+    [disney, 'Disney+'],
+    [disney, 'Disney+ | Movies and Shows'],
+  ])('%s "%s" is not a title', (url, title) => {
+    expect(titleOn(url, title)).toBeUndefined();
+  });
+
+  it('prefers the document title over a possibly outdated og:title', () => {
+    expect(titleOn(netflix, 'Watch Dark | Netflix', 'Watch Elite | Netflix')).toBe('Dark');
+    expect(titleOn(netflix, 'Netflix', 'Watch Elite | Netflix')).toBe('Elite');
   });
 });

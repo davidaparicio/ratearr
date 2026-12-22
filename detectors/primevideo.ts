@@ -1,3 +1,4 @@
+import { streamingTitleOf } from './streaming-title';
 import type { SiteDetector } from './types';
 
 const PRIME_DETAIL_REGEX = /\/detail\//;
@@ -10,13 +11,7 @@ export const primeVideoDetector: SiteDetector = {
   },
 
   extract(doc: Document, _url: URL) {
-    const rawTitle = doc.title;
-    if (!rawTitle) return null;
-
-    const title = rawTitle
-      .replace(/^Watch\s+/i, '')
-      .replace(/\s*[|–]\s*Prime Video.*$/i, '')
-      .trim();
+    const title = streamingTitleOf(doc, '(?:Amazon )?Prime Video');
     if (!title) return null;
 
     return {

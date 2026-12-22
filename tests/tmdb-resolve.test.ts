@@ -322,3 +322,35 @@ describe('resolveTitle — original title from the page', () => {
     expect((await resolveTitle(query, settings))?.resolved.tmdbId).toBe(496243);
   });
 });
+
+describe('resolveTitle — IMDb ids that are not a film or series', () => {
+  const stubTmdb = (find: object) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const { pathname } = new URL(url);
+        if (pathname.startsWith('/3/find/')) return Response.json(find);
+        if (pathname === '/3/tv/1396/external_ids') return Response.json({ imdb_id: 'tt0903747' });
+        if (pathname === '/3/tv/1396') return Response.json({ id: 1396, name: 'Breaking Bad' });
+        if (pathname.startsWith('/3/search/'))
+          return Response.json({ results: [{ id: 7, title: 'Brand New', media_type: 'movie' }] });
+        return Response.json({});
+      }),
+    );
+  const query = (title: string): TitleQuery => ({ title, ids: { imdb: 'tt1' }, sourceSite: 'i' });
+
+  it('resolves an episode to its series, with the IMDb id of the series', async () => {
+    stubTmdb({ movie_results: [], tv_results: [], tv_episode_results: [{ id: 5, show_id: 1396 }] });
+    expect((await resolveTitle(query('Ozymandias'), settings))?.resolved).toMatchObject({
+      tmdbId: 1396,
+      mediaType: 'tv',
+      title: 'Breaking Bad',
+      imdbId: 'tt0903747',
+    });
+  });
+
+  it('searches by title when TMDB does not know the id', async () => {
+    stubTmdb({ movie_results: [], tv_results: [] });
+    expect((await resolveTitle(query('Brand New'), settings))?.resolved.tmdbId).toBe(7);
+  });
+});

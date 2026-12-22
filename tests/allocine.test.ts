@@ -190,3 +190,28 @@ describe('parseSearchPageEntities', () => {
     expect(parseSearchPageEntities('<html></html>', 'Test', 'movie')).toBeNull();
   });
 });
+
+describe("parseAllocineHtml — other films' cards on the page", () => {
+  const block = (label: string, note: string) =>
+    `<div class="rating-item"><div class="rating-item-content">${label} <span class="stareval-note">${note}</span></div></div>`;
+  const card = block('Presse', '1,0') + block('Spectateurs', '1,5');
+
+  it("keeps the page's own ratings", () => {
+    const html = block('Presse', '4,8') + block('Spectateurs', '4,5') + card;
+    expect(parseAllocineHtml(html, 'u')).toMatchObject({
+      presse: { value: 4.8 },
+      spectateurs: { value: 4.5 },
+    });
+  });
+
+  it("does not fill a missing press rating from another film's card", () => {
+    const result = parseAllocineHtml(block('Spectateurs', '4,5') + card, 'u');
+    expect(result?.spectateurs?.value).toBe(4.5);
+    expect(result?.presse).toBeUndefined();
+  });
+
+  it('does not fill an unrated "--" score from another film either', () => {
+    const html = block('Presse', '--') + block('Spectateurs', '4,5') + card;
+    expect(parseAllocineHtml(html, 'u')?.presse).toBeUndefined();
+  });
+});

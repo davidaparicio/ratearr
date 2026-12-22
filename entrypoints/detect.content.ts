@@ -26,6 +26,17 @@ export default defineContentScript({
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
     let activePoll: ReturnType<typeof setInterval> | undefined;
 
+    // SPAs change the URL before the title metadata, so right after an in-app
+    // navigation the page still describes the previous title.
+    let metadata = readMetadata();
+    /** Metadata that doesn't describe the current page (yet), usually the previous page's. */
+    let staleMetadata: string | undefined;
+
+    function readMetadata(): string {
+      const og = document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content;
+      return JSON.stringify([document.title, og]);
+    }
+
     function detect() {
       clearInterval(activePoll);
       activePoll = undefined;
@@ -38,25 +49,39 @@ export default defineContentScript({
         return;
       }
 
-      const query = detector.extract(document, url);
+      const extractFresh = () => {
+        const result = detector.extract(document, url);
+        // An id comes from the URL, so it is right whatever the metadata says.
+        if (result?.ids.imdb || result?.ids.tmdb) return result;
+        return readMetadata() === staleMetadata ? null : result;
+      };
+
+      const query = extractFresh();
       if (query) {
+        staleMetadata = undefined;
         sendDetection(query);
         return;
       }
 
-      // JSON-LD may mount late on SPAs — poll up to ~3s
+      // Metadata may be updated late on SPAs — poll up to ~3s
       let attempts = 0;
       activePoll = setInterval(() => {
         attempts++;
-        const result = detector.extract(document, url);
+        const result = extractFresh();
         if (result) {
           clearInterval(activePoll);
           activePoll = undefined;
+          staleMetadata = undefined;
           sendDetection(result);
         } else if (attempts >= 10) {
           clearInterval(activePoll);
           activePoll = undefined;
-          clearDetection();
+          // Unchanged metadata usually means a sub-page of the same title: use
+          // it, and look again if it changes after all (see onLocationChange).
+          staleMetadata ??= readMetadata();
+          const unchanged = detector.extract(document, url);
+          if (unchanged) sendDetection(unchanged);
+          else clearDetection();
         }
       }, 300);
     }
@@ -77,8 +102,17 @@ export default defineContentScript({
     }
 
     function onLocationChange() {
-      if (location.href === lastUrl) return;
+      if (location.href === lastUrl) {
+        const current = readMetadata();
+        if (current === metadata) return;
+        metadata = current;
+        // The title arrived after we gave up waiting for it.
+        if (staleMetadata !== undefined && !activePoll) detect();
+        return;
+      }
+      if (new URL(location.href).pathname !== new URL(lastUrl).pathname) staleMetadata = metadata;
       lastUrl = location.href;
+      metadata = readMetadata();
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(detect, 300);
     }

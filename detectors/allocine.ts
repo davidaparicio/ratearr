@@ -1,13 +1,14 @@
 import { extractJsonLd } from './jsonld';
 import type { SiteDetector } from './types';
 
-const ALLOCINE_SLUG_REGEX = /^\/(film|series)\//;
+// Title pages only: /film/ and /series/ also hold listings (/film/meilleurs/, /film/aucinema/).
+const ALLOCINE_TITLE_REGEX = /^\/(?:film\/fichefilm|series\/ficheserie)[-_]/;
 
 export const allocineDetector: SiteDetector = {
   hosts: ['www.allocine.fr'],
 
   matches(url: URL): boolean {
-    return ALLOCINE_SLUG_REGEX.test(url.pathname);
+    return ALLOCINE_TITLE_REGEX.test(url.pathname);
   },
 
   extract(doc: Document, url: URL) {
@@ -28,6 +29,7 @@ export const allocineDetector: SiteDetector = {
       const match = ogTitle.content.match(/^(.+?)\s*-\s*(?:Film|Série)/);
       return {
         title: match ? match[1]!.trim() : ogTitle.content.trim(),
+        mediaType: url.pathname.startsWith('/series/') ? ('tv' as const) : ('movie' as const),
         ids: {},
         sourceSite: url.hostname,
       };
