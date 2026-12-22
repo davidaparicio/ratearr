@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - "Did you mean?" offers up to 7 other titles, and stays available after picking one
 
 ### Changed
+- **Your own TMDB API key is now required.** Add a free one in the options before looking up titles
 - Refresh fetches the ratings again instead of returning the cached ones
 - An invalid OMDb key and an exhausted OMDb daily limit are reported as such
 - The remaining untranslated interface text is translated, and text contrast and screen-reader labels are improved
