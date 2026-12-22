@@ -20,6 +20,9 @@
   "popup_error": {
     "message": "No se pudieron obtener las puntuaciones. Intenta actualizar."
   },
+  "popup_noTmdbKey": {
+    "message": "Se necesita una clave API de TMDB (gratuita) para buscar títulos. Añade la tuya en los ajustes."
+  },
   "popup_notFound": {
     "message": "Título no encontrado en TMDB."
   },

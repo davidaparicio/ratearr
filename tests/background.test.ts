@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { DEFAULT_SETTINGS } from '../utils/settings';
 import type { RatingsPanelData } from '../utils/types';
 import { json, notFound, startBackground, tmdbOnly } from './helpers/background';
@@ -238,9 +237,42 @@ describe('background pipeline — leaving a title page', () => {
     await bg.detect(query, TAB);
     await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('ready'));
 
-    await fakeBrowser.tabs.onUpdated.trigger(TAB, { status: 'loading' }, {} as never);
+    await bg.tabStatus(TAB, 'loading', { newDocument: true });
 
     expect(await bg.panel(TAB)).toEqual({ state: 'idle', data: null });
+  });
+
+  it('keeps the ratings when an iframe loads or the page replaces its history state', async () => {
+    const bg = await startBackground(tmdb);
+    await bg.detect(query, TAB);
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('ready'));
+
+    await bg.tabStatus(TAB, 'loading', { newDocument: false });
+    await bg.tabStatus(TAB, 'complete', { newDocument: false });
+
+    expect((await bg.panel(TAB)).state).toBe('ready');
+    expect(bg.badgeTexts(TAB).at(-1)).toBe('7.5');
+  });
+
+  it('forgets the ratings when the new document is only noticed on "complete"', async () => {
+    const bg = await startBackground(tmdb);
+    await bg.detect(query, TAB);
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('ready'));
+
+    await bg.tabStatus(TAB, 'loading', { newDocument: false });
+    await bg.tabStatus(TAB, 'complete', { newDocument: true });
+
+    expect((await bg.panel(TAB)).state).toBe('idle');
+  });
+
+  it('keeps a "not found" state too when an iframe loads', async () => {
+    const bg = await startBackground(tmdb);
+    await bg.detect({ ...query, title: 'Unknown' }, TAB);
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('not-found'));
+
+    await bg.tabStatus(TAB, 'loading', { newDocument: false });
+
+    expect((await bg.panel(TAB)).state).toBe('not-found');
   });
 
   it('forgets the ratings when the content script reports a page with no title', async () => {
@@ -261,11 +293,38 @@ describe('background pipeline — leaving a title page', () => {
     const bg = await startBackground((url) => gate.then(() => tmdb(url)));
     await bg.detect(query, TAB);
 
-    await fakeBrowser.tabs.onUpdated.trigger(TAB, { status: 'loading' }, {} as never);
+    await bg.tabStatus(TAB, 'loading', { newDocument: true });
     release();
     await new Promise((r) => setTimeout(r, 20));
 
     expect((await bg.panel(TAB)).state).toBe('idle');
+  });
+});
+
+describe('background pipeline — failed lookups', () => {
+  const query = { title: 'Fast', ids: {}, sourceSite: 'test' };
+  const tmdb = tmdbOnly([{ id: 2, title: 'Fast', release_date: '2020-01-01' }]);
+
+  it('reports a missing TMDB key, then looks the title up once one is added', async () => {
+    const bg = await startBackground(tmdb, { tmdbApiKey: '' });
+    await bg.detect(query, TAB);
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('no-key'));
+    expect(bg.fetchMock).not.toHaveBeenCalled();
+
+    await browser.storage.sync.set({ settings: { ...DEFAULT_SETTINGS, tmdbApiKey: 'new' } });
+    expect((await bg.panel(TAB)).state).toBe('loading');
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('ready'));
+  });
+
+  it('refresh retries a lookup that failed before resolving a title', async () => {
+    let down = true;
+    const bg = await startBackground((url) => (down ? json({}, 503) : tmdb(url)));
+    await bg.detect(query, TAB);
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('error'));
+
+    down = false;
+    await bg.send({ kind: 'refresh', tabId: TAB });
+    await vi.waitFor(async () => expect((await bg.panel(TAB)).state).toBe('ready'));
   });
 });
 

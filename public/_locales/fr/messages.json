@@ -20,6 +20,9 @@
   "popup_error": {
     "message": "Impossible de récupérer les notes. Réessayez."
   },
+  "popup_noTmdbKey": {
+    "message": "Une clé API TMDB (gratuite) est nécessaire pour rechercher les titres. Ajoutez la vôtre dans les paramètres."
+  },
   "popup_notFound": {
     "message": "Titre introuvable sur TMDB."
   },

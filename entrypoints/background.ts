@@ -6,7 +6,7 @@ import {
   providersToRefetch,
   unavailableResults,
 } from '../providers/registry';
-import { fetchWatchProviders, resolveTitle } from '../providers/tmdb';
+import { fetchWatchProviders, resolveTitle, tmdbProvider } from '../providers/tmdb';
 import type { RatingProvider } from '../providers/types';
 import { aggregate } from '../utils/aggregate';
 import { getCached, putCached } from '../utils/cache';
@@ -25,6 +25,7 @@ import type {
 
 const PROVIDER_TIMEOUT_MS = 8000;
 const MAX_SELECTION_LENGTH = 200;
+const NEUTRAL_BADGE_COLOR = '#6366f1';
 
 // MV2 (Firefox) uses browserAction; MV3 (Chrome) uses action
 const browserAction = browser.action ?? browser.browserAction;
@@ -139,6 +140,12 @@ async function handleTitleDetected(
       source: query.sourceSite,
     });
 
+    // Every lookup starts by resolving the title on TMDB.
+    if (!tmdbProvider.isConfigured(settings)) {
+      await publish('no-key');
+      return;
+    }
+
     let resolution: Awaited<ReturnType<typeof resolveTitle>> | undefined;
     try {
       resolution = await resolveTitle(query, settings);
@@ -250,6 +257,24 @@ function clearTab(tabId: number) {
   updateBadge(tabId, undefined);
 }
 
+/**
+ * Clears the tab if it now shows another document. A 'loading' status alone
+ * doesn't tell: browsers also report it when an iframe navigates or the page
+ * calls history.replaceState, and webNavigation would need a scary permission.
+ * But they reset tab-specific badge values only when a new document is
+ * committed, so our badge color (set on every state) serves as the marker.
+ */
+async function clearTabIfNavigated(tabId: number): Promise<void> {
+  const gen = tabGenerations.get(tabId);
+  const [tabColor, defaultColor] = await Promise.all([
+    browserAction.getBadgeBackgroundColor({ tabId }),
+    browserAction.getBadgeBackgroundColor({}),
+  ]);
+  if (String(tabColor) !== String(defaultColor)) return;
+  // The new document may have reported its own title meanwhile.
+  if (tabGenerations.get(tabId) === gen) clearTab(tabId);
+}
+
 /** The cache is an optimisation: failing to write it (e.g. storage full) mustn't fail the lookup. */
 async function putCachedSafely(...args: Parameters<typeof putCached>): Promise<void> {
   try {
@@ -261,7 +286,7 @@ async function putCachedSafely(...args: Parameters<typeof putCached>): Promise<v
 
 function showLoadingBadge(tabId: number) {
   browserAction.setBadgeText({ tabId, text: '...' });
-  browserAction.setBadgeBackgroundColor({ tabId, color: '#6366f1' });
+  browserAction.setBadgeBackgroundColor({ tabId, color: NEUTRAL_BADGE_COLOR });
 }
 
 function updateBadge(
@@ -272,6 +297,8 @@ function updateBadge(
 ) {
   if (!agg) {
     browserAction.setBadgeText({ tabId, text: '' });
+    // Invisible without text, but marks the document (see clearTabIfNavigated).
+    browserAction.setBadgeBackgroundColor({ tabId, color: NEUTRAL_BADGE_COLOR });
     return;
   }
   const text = agg.value.toFixed(1);
@@ -317,7 +344,11 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onMessage.addListener(
-    (message: unknown, sender: Browser.runtime.MessageSender) => {
+    (
+      message: unknown,
+      sender: Browser.runtime.MessageSender,
+      sendResponse: (response: Msg) => void,
+    ) => {
       const msg = message as Record<string, unknown>;
       if (!msg || typeof msg.kind !== 'string') return undefined;
 
@@ -342,7 +373,17 @@ export default defineBackground(() => {
       if (msg.kind === 'get-panel-data') {
         if (typeof msg.tabId !== 'number') return undefined;
         const tabId = msg.tabId;
-        return getTabState(tabId).then((tabState): Msg => {
+        const reply = async (): Promise<Msg> => {
+          const tabState = await getTabState(tabId);
+          if (tabState?.state === 'no-key' && tabState.query) {
+            // Pick up a key added since, without having to reload the page.
+            if (tmdbProvider.isConfigured(await getSettings())) {
+              handleTitleDetected(tabState.query, tabId).catch((err) =>
+                console.error('Ratearr: pipeline error', err),
+              );
+              return { kind: 'panel-data', data: null, state: 'loading' };
+            }
+          }
           const interrupted =
             tabState?.state === 'loading' && tabState.query && !inFlightTabs.has(tabId);
           if (interrupted && tabState.resumed) {
@@ -360,7 +401,16 @@ export default defineBackground(() => {
             data: tabState?.data ?? null,
             state: tabState?.state ?? 'idle',
           };
-        });
+        };
+        // Chrome before 148 ignores a promise returned from the listener, so
+        // answer through sendResponse and keep the channel open with `true`.
+        reply()
+          .catch((err): Msg => {
+            console.error('Ratearr: could not read panel data', err);
+            return { kind: 'panel-data', data: null, state: 'error' };
+          })
+          .then(sendResponse);
+        return true;
       }
 
       if (msg.kind === 'select-alternative') {
@@ -388,16 +438,19 @@ export default defineBackground(() => {
         getTabState(tabId)
           .then((tabState) => {
             const resolved = tabState?.data?.resolved;
-            if (!resolved) return;
-            const query: TitleQuery = {
-              title: resolved.title,
-              year: resolved.year,
-              mediaType: resolved.mediaType,
-              ids: { tmdb: resolved.tmdbId, imdb: resolved.imdbId },
-              sourceSite: 'refresh',
-            };
+            // After a failed lookup nothing is resolved: retry the original query.
+            const query: TitleQuery | undefined = resolved
+              ? {
+                  title: resolved.title,
+                  year: resolved.year,
+                  mediaType: resolved.mediaType,
+                  ids: { tmdb: resolved.tmdbId, imdb: resolved.imdbId },
+                  sourceSite: 'refresh',
+                }
+              : tabState?.query;
+            if (!query) return;
             return handleTitleDetected(query, tabId, {
-              previousCandidates: tabState.data?.candidates,
+              previousCandidates: tabState?.data?.candidates,
               bypassCache: true,
             });
           })
@@ -409,10 +462,14 @@ export default defineBackground(() => {
     },
   );
 
-  // A new document is loading in the tab. (changeInfo.url would need the "tabs"
+  // The tab may be showing a new document. (changeInfo.url would need the "tabs"
   // permission; in-site navigations are reported by the content script instead.)
+  // 'loading' can precede the commit, so check on 'complete' too.
   browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
-    if (changeInfo.status === 'loading') clearTab(tabId);
+    if (!changeInfo.status) return;
+    clearTabIfNavigated(tabId).catch((err) =>
+      console.warn('Ratearr: navigation check failed', err),
+    );
   });
 
   browser.tabs.onRemoved.addListener((tabId) => {

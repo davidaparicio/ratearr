@@ -16,6 +16,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Changed
 - Firefox manifest now declares `data_collection_permissions` (AMO requirement since Nov 2025)
 - Removed `suppressWarnings: { firefoxDataCollection: true }` workaround
+- The popup says when the TMDB API key is missing, and offers Refresh after an error
+
+### Fixed
+- Ratings no longer vanish when an iframe navigates or the page calls `history.replaceState`
+- Popup gets its data on Chrome versions that ignore promises returned by message listeners (before 148)
+- Titles with no TMDB votes no longer count as 0/10
 
 ## [0.1.0] - 2026-08-17
 

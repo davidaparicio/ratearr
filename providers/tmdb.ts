@@ -266,7 +266,8 @@ export async function fetchWatchProviders(
 }
 
 export function parseTmdbDetail(data: any): RatingResult {
-  if (typeof data.vote_average === 'number' && typeof data.vote_count === 'number') {
+  // TMDB reports 0 / 10 for titles nobody has voted on (e.g. unreleased ones).
+  if (typeof data.vote_average === 'number' && data.vote_count > 0) {
     return {
       status: 'ok',
       rating: {

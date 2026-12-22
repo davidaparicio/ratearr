@@ -20,6 +20,9 @@
   "popup_error": {
     "message": "Bewertungen konnten nicht abgerufen werden. Versuche es erneut."
   },
+  "popup_noTmdbKey": {
+    "message": "Für die Titelsuche ist ein kostenloser TMDB-API-Schlüssel erforderlich. Füge deinen in den Einstellungen hinzu."
+  },
   "popup_notFound": {
     "message": "Titel nicht auf TMDB gefunden."
   },

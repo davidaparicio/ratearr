@@ -27,6 +27,10 @@
     "message": "Could not fetch ratings. Try refreshing.",
     "description": "Shown on error"
   },
+  "popup_noTmdbKey": {
+    "message": "A free TMDB API key is required to look up titles. Add yours in the settings.",
+    "description": "Shown when no TMDB API key is configured"
+  },
   "popup_notFound": {
     "message": "Title not found on TMDB.",
     "description": "When resolution fails"

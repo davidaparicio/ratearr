@@ -20,6 +20,9 @@
   "popup_error": {
     "message": "Impossibile ottenere le valutazioni. Riprova."
   },
+  "popup_noTmdbKey": {
+    "message": "Per cercare i titoli serve una chiave API TMDB (gratuita). Aggiungi la tua nelle impostazioni."
+  },
   "popup_notFound": {
     "message": "Titolo non trovato su TMDB."
   },
