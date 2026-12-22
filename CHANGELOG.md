@@ -43,20 +43,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ## [1.0.3] - 2026-08-28
 
 ### Added
+- Critics vs. audience comparison, and "Where to watch" (JustWatch data, via TMDB)
 - Allociné's search page and Télérama's review pages are searched when the first lookup finds nothing
 - Allociné, SensCritique and Télérama are searched with both the original and the English title
 
 ### Fixed
 - Allociné, SensCritique, Letterboxd and Télérama no longer show the rating of an unrelated title
 
-## [1.0.0] - 2026-08-21
+## [1.0.0] - 2026-08-19
 
 ### Added
 - 4 rating sources, for 10 in total: SensCritique, Letterboxd, Télérama and Télérama Abonnés (both Télérama sources are off by default)
 - Title detection on Netflix, Prime Video, Disney+, Letterboxd, SensCritique and Wikipedia
 - Allociné ratings for TV series
 - German, Spanish and Italian, for 5 languages in total
-- Critics vs. audience comparison, and "Where to watch" (JustWatch data, via TMDB)
 - Source weights, badge color thresholds, and a light/dark theme
 - Copy and Share buttons, and the Alt+R keyboard shortcut
 - Settings export and import

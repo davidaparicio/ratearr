@@ -38,9 +38,9 @@
 
 | Field | Value |
 |-------|-------|
-| **Name** | Ratearr |
-| **Summary** | Aggregated movie & TV ratings from 10 sources: TMDB, IMDb, Rotten Tomatoes, Metacritic, Allociné, SensCritique, Letterboxd, Télérama. |
-| **Description** | See below |
+| **Name** | EN: Ratearr - Your Movie TV Show Binge-Watch Companion<br>FR: Ratearr - Compagnon de binge-watch cinéma/série TV<br>DE, ES, IT: Ratearr |
+| **Summary** | EN: Aggregated movie & TV ratings from 10 sources: TMDB, IMDb, Rotten Tomatoes, Metacritic, Allociné, SensCritique, Letterboxd, Télérama. <br>FR, DE, ES, IT: the `extDescription` text in `public/_locales/` |
+| **Description** | See below (EN and FR) |
 | **Categories** | Entertainment, Search Tools |
 | **License** | MIT |
 | **Support** | https://github.com/davidaparicio/ratearr/issues |
@@ -86,6 +86,45 @@ No analytics, no tracking, no Ratearr server. The titles you look up go from you
 
 OPEN SOURCE
 MIT license — https://github.com/davidaparicio/ratearr
+```
+
+### Suggested description (French)
+
+```
+Ratearr réunit dans une seule popup les notes de films et séries de 10 sources.
+
+SOURCES DE NOTES
+• TMDB
+• IMDb, Rotten Tomatoes, Metacritic (via OMDb, quand il les fournit)
+• Allociné (Presse + Spectateurs)
+• SensCritique
+• Letterboxd (films uniquement)
+• Télérama (critique + abonnés, films uniquement, désactivé par défaut)
+
+CLÉS API
+Ratearr a besoin d'une clé API TMDB gratuite : toute recherche commence par là. IMDb, Rotten Tomatoes et Metacritic nécessitent aussi une clé API OMDb. Les deux se saisissent dans les paramètres, qui indiquent où les obtenir.
+
+SITES RECONNUS
+Fonctionne automatiquement sur : IMDb, TMDB, Allociné, Netflix, Prime Video, Disney+, Letterboxd, SensCritique, Wikipédia (EN/FR/ES/DE/IT).
+
+Fonctionne aussi sur n'importe quelle page : sélectionnez un titre, puis faites un clic droit.
+
+FONCTIONNALITÉS
+• Note globale sur 10, avec un poids réglable pour chaque source
+• Comparaison entre critiques et public
+• Où regarder (données JustWatch, via TMDB)
+• Raccourci clavier (Alt+R)
+• Mode sombre (auto/clair/sombre)
+• Copie ou partage des notes
+• Export/import des paramètres (sans les clés API)
+• Seuils de couleur du badge (vert/jaune/rouge)
+• 5 langues : anglais, français, allemand, espagnol, italien
+
+CONFIDENTIALITÉ
+Aucun outil d'analyse, aucun traçage, aucun serveur Ratearr. Les titres recherchés vont directement de votre navigateur aux services de notes. Vos clés API et paramètres sont conservés dans le stockage des extensions du navigateur, et copiés sur vos autres appareils si Firefox Sync est activé pour les modules. Les notes en cache restent sur votre appareil.
+
+OPEN SOURCE
+Licence MIT — https://github.com/davidaparicio/ratearr
 ```
 
 ### Reviewer notes
