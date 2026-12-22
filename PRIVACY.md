@@ -7,7 +7,7 @@ Ratearr is a browser extension that aggregates movie and TV ratings. This policy
 ## Data we do NOT collect
 
 - No personal information (name, email, location, demographics)
-- No browsing history or browsing behavior
+- No browsing history: the only thing sent about the pages you visit is the film or series title on a supported page, as described below
 - No analytics, telemetry, or usage tracking
 - No advertising or ad-related data
 - No cookies or cross-site tracking
@@ -18,7 +18,7 @@ When you visit a supported movie page (IMDb, TMDB, Allociné, Netflix, Prime Vid
 
 - **Movie/TV title** — the title, year and type (film or series), read from the page's metadata, headings and address, or the text you selected for a right-click lookup. On IMDb and TMDB pages, the title's IMDb or TMDB ID is read from the address.
 
-These details are sent to TMDB to identify the film or series, and the result is used to query the rating sources you have enabled (see below). No other page content is transmitted.
+When a film or series page opens on a supported site, these details are sent automatically, without a click. They go to TMDB to identify the film or series, and the result is used to query the rating sources you have enabled (see below). No other page content is transmitted. Firefox calls this kind of data "website content" and lists it when you install the extension.
 
 ## API calls
 

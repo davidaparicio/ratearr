@@ -129,7 +129,7 @@ The extension detects a movie or TV title on supported sites, resolves it via TM
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md) for the full privacy policy. In short: no tracking, no analytics, and no Ratearr server. Titles you look up go from your browser directly to the rating services.
+See [PRIVACY.md](PRIVACY.md) for the full privacy policy. In short: no tracking, no analytics, and no Ratearr server. Titles on supported pages, and titles you look up, go from your browser directly to TMDB and the rating services.
 
 - **API keys and settings** are kept in `browser.storage.sync`. If you have your browser's sync turned on for extensions, the browser copies them to your other devices through your browser account. API keys are left out of exported settings files.
 - **Cached ratings** are kept in `browser.storage.local`, on your device only.

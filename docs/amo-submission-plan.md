@@ -5,9 +5,9 @@
 ### Already done
 
 - [x] `manifest.json` with gecko id `ratearr@davidaparicio.fr`
-- [x] `data_collection_permissions` declared (`required: ["none"]`)
-- [x] `strict_min_version: "121.0"`
-- [x] `web-ext lint` passes (0 errors, 2 warnings: `data_collection_permissions` needs Firefox 140, or 142 on Android, and is ignored by older versions)
+- [x] `data_collection_permissions` declared (`required: ["websiteContent"]`, because titles read from pages are sent to TMDB and the rating sources)
+- [x] `strict_min_version: "140.0"` (first desktop version that supports `data_collection_permissions`)
+- [x] `web-ext lint` passes (0 errors, 1 warning: `data_collection_permissions` needs Firefox 142 on Android)
 - [x] LICENSE file (MIT)
 - [x] PRIVACY.md (lists all 6 API services and 9 detection sites)
 - [x] Build: `npm run build:firefox` produces `.output/firefox-mv2/` (~130 KB)
@@ -82,7 +82,7 @@ FEATURES
 • 5 languages: English, French, German, Spanish, Italian
 
 PRIVACY
-No analytics, no tracking, no Ratearr server. The titles you look up go from your browser directly to the rating services. Your API keys and settings are kept in your browser's extension storage, and are copied to your other devices if Firefox Sync is on for add-ons. Cached ratings stay on your device.
+No analytics, no tracking, no Ratearr server. Titles on supported pages, and titles you look up, go from your browser directly to TMDB and the rating services. Your API keys and settings are kept in your browser's extension storage, and are copied to your other devices if Firefox Sync is on for add-ons. Cached ratings stay on your device.
 
 OPEN SOURCE
 MIT license — https://github.com/davidaparicio/ratearr
@@ -121,7 +121,7 @@ FONCTIONNALITÉS
 • 5 langues : anglais, français, allemand, espagnol, italien
 
 CONFIDENTIALITÉ
-Aucun outil d'analyse, aucun traçage, aucun serveur Ratearr. Les titres recherchés vont directement de votre navigateur aux services de notes. Vos clés API et paramètres sont conservés dans le stockage des extensions du navigateur, et copiés sur vos autres appareils si Firefox Sync est activé pour les modules. Les notes en cache restent sur votre appareil.
+Aucun outil d'analyse, aucun traçage, aucun serveur Ratearr. Les titres des pages reconnues et ceux que vous recherchez vont directement de votre navigateur à TMDB et aux services de notes. Vos clés API et paramètres sont conservés dans le stockage des extensions du navigateur, et copiés sur vos autres appareils si Firefox Sync est activé pour les modules. Les notes en cache restent sur votre appareil.
 
 OPEN SOURCE
 Licence MIT — https://github.com/davidaparicio/ratearr
@@ -143,7 +143,8 @@ it no ratings are shown. An OMDb key is optional; without it the IMDb, Rotten
 Tomatoes and Metacritic ratings are unavailable.
 
 No remote code is loaded. All API calls are data-only (JSON/HTML) over HTTPS.
-The extension has no server and no analytics. Data sent, always to the rating
+The manifest declares websiteContent because titles are read from supported pages
+and sent automatically. The extension has no server and no analytics. Data sent, always to the rating
 services: the title, year or IMDb/TMDB ID being looked up, and the user's own API
 keys, each to its own service (TMDB, OMDb). Télérama requests, off by default,
 include the user's existing Télérama cookies. API keys and settings are kept in
