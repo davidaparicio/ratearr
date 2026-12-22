@@ -30,7 +30,8 @@ export default defineConfig({
       browser_specific_settings: {
         gecko: {
           id: 'ratearr@davidaparicio.fr',
-          strict_min_version: '121.0',
+          // First desktop version with the built-in data consent that reads the key below.
+          strict_min_version: '140.0',
           data_collection_permissions: {
             required: ['none'],
           },

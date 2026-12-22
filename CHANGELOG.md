@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Changed
 - Firefox manifest now declares `data_collection_permissions` (AMO requirement since Nov 2025)
 - Removed `suppressWarnings: { firefoxDataCollection: true }` workaround
+- Firefox 140 or later is now required, the first desktop version that shows the `data_collection_permissions` declaration
 - The popup says when the TMDB API key is missing, and offers Refresh after an error
 
 ### Fixed
