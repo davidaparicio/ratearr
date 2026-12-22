@@ -118,7 +118,13 @@
     "message": "Das Publikum bewertet höher als die Kritiker auf Allociné"
   },
   "err_no_key": {
-    "message": "API-Schlüssel erforderlich"
+    "message": "$SERVICE$-API-Schlüssel erforderlich",
+    "placeholders": {
+      "service": { "content": "$1" }
+    }
+  },
+  "err_not_provided_omdb": {
+    "message": "Nicht von OMDb bereitgestellt"
   },
   "err_not_found": {
     "message": "Nicht gefunden"

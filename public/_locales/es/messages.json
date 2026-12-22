@@ -118,7 +118,13 @@
     "message": "El público puntúa más alto que la crítica en Allociné"
   },
   "err_no_key": {
-    "message": "Clave API requerida"
+    "message": "Clave API de $SERVICE$ requerida",
+    "placeholders": {
+      "service": { "content": "$1" }
+    }
+  },
+  "err_not_provided_omdb": {
+    "message": "No proporcionado por OMDb"
   },
   "err_not_found": {
     "message": "No encontrado"

@@ -117,9 +117,12 @@ describe('providersToRefetch — transient failures', () => {
     },
   );
 
-  it('does not retry a provider cached as not found', () => {
-    expect(providersToRefetch([tmdbOk, ...omdbFailed('err_not_found')], withKey)).toEqual([]);
-  });
+  it.each(['err_not_found', 'err_not_provided_omdb'])(
+    'does not retry a provider cached with %s',
+    (reasonKey) => {
+      expect(providersToRefetch([tmdbOk, ...omdbFailed(reasonKey)], withKey)).toEqual([]);
+    },
+  );
 });
 
 describe('mergeResults', () => {

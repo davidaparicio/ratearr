@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { omdbProvider, parseOmdbResponse } from '../providers/omdb';
 import { parseTmdbDetail } from '../providers/tmdb';
 import { DEFAULT_SETTINGS } from '../utils/settings';
+import type { RatingResult } from '../utils/types';
 import inceptionFixture from './fixtures/omdb-inception.json';
 import naFixture from './fixtures/omdb-na-ratings.json';
 import notFoundFixture from './fixtures/omdb-not-found.json';
@@ -48,6 +49,56 @@ describe('parseOmdbResponse', () => {
       (r) => 'source' in r && r.status === 'unavailable' && r.source === 'imdb',
     );
     expect(imdb).toBeDefined();
+  });
+});
+
+describe('parseOmdbResponse — no Rotten Tomatoes score', () => {
+  const withoutRt = {
+    ...inceptionFixture,
+    Ratings: inceptionFixture.Ratings.filter((r) => r.Source !== 'Rotten Tomatoes'),
+  };
+  const rtOf = (results: RatingResult[]) =>
+    results.find((r) => r.status === 'unavailable' && r.source === 'rottentomatoes');
+
+  it('says OMDb did not provide it and links to a search, keeping the other ratings', () => {
+    const results = parseOmdbResponse(withoutRt, 'tt1375666', 'Inception');
+    expect(rtOf(results)).toEqual({
+      status: 'unavailable',
+      source: 'rottentomatoes',
+      reasonKey: 'err_not_provided_omdb',
+      url: 'https://www.rottentomatoes.com/search?search=Inception',
+    });
+    expect(results.filter((r) => r.status === 'ok')).toHaveLength(2);
+  });
+
+  it("searches for OMDb's English title rather than a localized one", () => {
+    const data = { ...withoutRt, Title: 'Spirited Away & Co' };
+    expect(rtOf(parseOmdbResponse(data, 'tt0245429', 'Le Voyage de Chihiro'))).toMatchObject({
+      url: 'https://www.rottentomatoes.com/search?search=Spirited%20Away%20%26%20Co',
+    });
+  });
+
+  it('does the same when OMDb does not know the title', () => {
+    const results = parseOmdbResponse(notFoundFixture, 'tt1', 'Inception');
+    expect(rtOf(results)).toMatchObject({
+      reasonKey: 'err_not_provided_omdb',
+      url: 'https://www.rottentomatoes.com/search?search=Inception',
+    });
+    expect(results[0]).toMatchObject({ source: 'imdb', reasonKey: 'err_not_found' });
+  });
+
+  it('reports any other OMDb error as temporary', () => {
+    for (const data of [
+      { Response: 'False', Error: 'Error getting data.' },
+      { Response: 'False' },
+    ]) {
+      const results = parseOmdbResponse(data, 'tt1375666', 'Inception');
+      expect(results.map((r) => r.status === 'unavailable' && r.reasonKey)).toEqual([
+        'err_network',
+        'err_network',
+        'err_network',
+      ]);
+    }
   });
 });
 

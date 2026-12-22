@@ -118,7 +118,13 @@
     "message": "Il pubblico valuta più alto della critica su Allociné"
   },
   "err_no_key": {
-    "message": "Chiave API richiesta"
+    "message": "Chiave API $SERVICE$ richiesta",
+    "placeholders": {
+      "service": { "content": "$1" }
+    }
+  },
+  "err_not_provided_omdb": {
+    "message": "Non fornito da OMDb"
   },
   "err_not_found": {
     "message": "Non trovato"

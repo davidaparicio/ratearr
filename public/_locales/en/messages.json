@@ -155,8 +155,15 @@
     "description": "Shown when Allociné Spectateurs > Presse"
   },
   "err_no_key": {
-    "message": "API key required",
-    "description": "When a provider needs a key"
+    "message": "$SERVICE$ API key required",
+    "description": "When a source needs an API key; SERVICE is who issues it (TMDB, OMDb)",
+    "placeholders": {
+      "service": { "content": "$1" }
+    }
+  },
+  "err_not_provided_omdb": {
+    "message": "Not provided by OMDb",
+    "description": "When OMDb answers without a Rotten Tomatoes score"
   },
   "err_not_found": {
     "message": "Not found",
