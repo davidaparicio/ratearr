@@ -22,6 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Ratings no longer vanish when an iframe navigates or the page calls `history.replaceState`
 - Popup gets its data on Chrome versions that ignore promises returned by message listeners (before 148)
 - Titles with no TMDB votes no longer count as 0/10
+- Allociné and SensCritique no longer show the rating of a remake or sequel from another year
+- Allociné, Letterboxd and Télérama being blocked or down is retried instead of cached as "not found"
+- IMDb, Rotten Tomatoes and Metacritic are retried when TMDB failed to give the IMDb id
 
 ## [0.1.0] - 2026-08-17
 

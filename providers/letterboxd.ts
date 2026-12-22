@@ -1,6 +1,7 @@
 import { dbg } from '../utils/debug';
-import { fetchWithTimeout } from '../utils/http';
+import { fetchWithTimeout, pageExists } from '../utils/http';
 import type { RatingResult, ResolvedTitle } from '../utils/types';
+import { firstFound } from './first-found';
 import type { RatingProvider } from './types';
 
 const LB_BASE = 'https://letterboxd.com';
@@ -69,10 +70,8 @@ async function trySlug(slug: string, year?: number): Promise<LbRating | null> {
   const pageUrl = `${LB_BASE}/film/${slug}/`;
   dbg('letterboxd', `trying ${pageUrl}`);
   const resp = await fetchWithTimeout(pageUrl);
-  if (!resp.ok) {
-    dbg('letterboxd', `${pageUrl} → HTTP ${resp.status}`);
-    return null;
-  }
+  if (!resp.ok) dbg('letterboxd', `${pageUrl} → HTTP ${resp.status}`);
+  if (!pageExists(resp, 'letterboxd')) return null;
 
   const html = await resp.text();
   const rating = parseJsonLdRating(html, pageUrl);
@@ -95,11 +94,7 @@ async function trySlug(slug: string, year?: number): Promise<LbRating | null> {
 }
 
 async function fetchLetterboxdRating(title: string, year?: number): Promise<LbRating | null> {
-  for (const slug of buildSlugCandidates(title, year)) {
-    const rating = await trySlug(slug, year);
-    if (rating) return rating;
-  }
-  return null;
+  return firstFound(buildSlugCandidates(title, year), (slug) => trySlug(slug, year));
 }
 
 export const letterboxdProvider: RatingProvider = {
@@ -115,29 +110,13 @@ export const letterboxdProvider: RatingProvider = {
       return [{ status: 'unavailable', source: 'letterboxd', reasonKey: 'err_not_found' }];
     }
 
-    const rating = await fetchLetterboxdRating(resolved.title, resolved.year);
+    const titlesToTry = resolved.localizedTitle
+      ? [resolved.title, resolved.localizedTitle]
+      : [resolved.title];
+    const rating = await firstFound(titlesToTry, (t) => fetchLetterboxdRating(t, resolved.year));
 
     if (!rating) {
-      const localizedRating = resolved.localizedTitle
-        ? await fetchLetterboxdRating(resolved.localizedTitle, resolved.year)
-        : null;
-
-      if (!localizedRating) {
-        return [{ status: 'unavailable', source: 'letterboxd', reasonKey: 'err_not_found' }];
-      }
-
-      return [
-        {
-          status: 'ok',
-          rating: {
-            source: 'letterboxd',
-            value: localizedRating.value,
-            scale: 5,
-            count: localizedRating.count,
-            url: localizedRating.url,
-          },
-        },
-      ];
+      return [{ status: 'unavailable', source: 'letterboxd', reasonKey: 'err_not_found' }];
     }
 
     return [

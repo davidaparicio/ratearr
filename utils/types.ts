@@ -45,6 +45,8 @@ export interface TitleQuery {
 export interface ResolvedTitle {
   tmdbId: number;
   imdbId?: string;
+  /** The IMDb id couldn't be fetched, as opposed to the title not having one. */
+  imdbIdFailed?: boolean;
   mediaType: MediaType;
   title: string;
   /** Original-language title, when it differs from `title` (tried as a fallback search). */

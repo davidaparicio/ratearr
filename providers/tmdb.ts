@@ -58,17 +58,31 @@ function parseYear(dateStr?: string): number | undefined {
   return match ? parseInt(match[1]!, 10) : undefined;
 }
 
+/** The IMDb id is only needed by OMDb, so failing to get it doesn't fail the lookup. */
+async function fetchImdbId(
+  mediaType: MediaType,
+  tmdbId: number,
+  settings: Settings,
+): Promise<Pick<ResolvedTitle, 'imdbId' | 'imdbIdFailed'>> {
+  try {
+    const extIds = await tmdbFetch(`/${mediaType}/${tmdbId}/external_ids`, {}, settings);
+    return { imdbId: extIds.imdb_id || undefined };
+  } catch {
+    return { imdbIdFailed: true };
+  }
+}
+
 async function resolveByTmdbId(query: TitleQuery, settings: Settings): Promise<ResolutionResult> {
   const mediaType = query.mediaType ?? 'movie';
   validateMediaType(mediaType);
-  const [data, extIds] = await Promise.all([
+  const [data, imdb] = await Promise.all([
     tmdbFetch(`/${mediaType}/${query.ids.tmdb}`, { language: 'en-US' }, settings),
-    tmdbFetch(`/${mediaType}/${query.ids.tmdb}/external_ids`, {}, settings),
+    fetchImdbId(mediaType, query.ids.tmdb!, settings),
   ]);
   return {
     resolved: {
       tmdbId: query.ids.tmdb!,
-      imdbId: extIds.imdb_id || undefined,
+      ...imdb,
       mediaType,
       title: data.title || data.name || query.title,
       localizedTitle: originalTitleOf(data),
@@ -186,13 +200,7 @@ async function resolveByTitleSearch(
   if (best.score === 0 && results.length > 1) return null;
 
   const chosen = best.item;
-  let imdbId: string | undefined;
-  try {
-    const extIds = await tmdbFetch(`/${chosen.media_type}/${chosen.id}/external_ids`, {}, settings);
-    imdbId = extIds.imdb_id || undefined;
-  } catch {
-    // non-critical
-  }
+  const imdb = await fetchImdbId(chosen.media_type, chosen.id, settings);
 
   const alternatives: TitleCandidate[] = ranked.slice(1, 1 + MAX_ALTERNATIVES).map((r) => ({
     tmdbId: r.item.id,
@@ -206,7 +214,7 @@ async function resolveByTitleSearch(
   return {
     resolved: {
       tmdbId: chosen.id,
-      imdbId,
+      ...imdb,
       mediaType: chosen.media_type,
       title: chosen.title || chosen.name,
       localizedTitle: originalTitleOf(chosen),

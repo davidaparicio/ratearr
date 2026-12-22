@@ -104,7 +104,8 @@ export const omdbProvider: RatingProvider = {
       return this.produces.map((source: SourceId) => ({
         status: 'unavailable' as const,
         source,
-        reasonKey: 'err_not_found',
+        // A failed id lookup is retried later; a title without an id is final.
+        reasonKey: resolved.imdbIdFailed ? 'err_network' : 'err_not_found',
       }));
     }
 
