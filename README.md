@@ -68,6 +68,15 @@ npm test               # Run tests once
 npm run test:watch     # Watch mode
 ```
 
+The end-to-end tests load the built extension in Chromium and get ratings from the real TMDB and OMDb APIs. They need a key for each, which they enter on the options page:
+
+```bash
+npx playwright install chromium    # once
+TMDB_API_KEY=… OMDB_API_KEY=… npm run test:e2e
+```
+
+In GitHub Actions, the E2E workflow reads both keys from repository secrets of the same names.
+
 ### Type checking
 
 ```bash
