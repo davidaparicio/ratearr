@@ -32,7 +32,7 @@ A browser extension that aggregates movie and TV show ratings from multiple sour
 | Télérama (critic) | telerama.fr | Off by default | Films only |
 | Télérama Abonnés (subscribers) | telerama.fr | Off by default | Films only |
 
-Every lookup starts by finding the title on TMDB, so **a TMDB key is required whichever sources you use**. The IMDb, Rotten Tomatoes and Metacritic ratings appear only when OMDb has them for the title.
+Every lookup starts by finding the title on TMDB, so **a TMDB key is required whichever sources you use**. The IMDb, Rotten Tomatoes and Metacritic ratings appear only when OMDb has them for the title. When it has no Rotten Tomatoes score, the popup says "Not provided by OMDb" and links to a Rotten Tomatoes search.
 
 ## Getting Started
 

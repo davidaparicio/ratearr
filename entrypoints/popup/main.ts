@@ -1,7 +1,12 @@
 import { applyI18n, t } from '../../utils/i18n';
 import type { Msg, PanelState } from '../../utils/messages';
 import { applyTheme } from '../../utils/theme';
-import type { RatingResult, RatingsPanelData, WatchProviderData } from '../../utils/types';
+import type {
+  RatingResult,
+  RatingsPanelData,
+  SourceId,
+  WatchProviderData,
+} from '../../utils/types';
 import { httpsUrl } from '../../utils/url';
 
 const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/w92';
@@ -20,6 +25,14 @@ const SOURCE_LABELS: Record<string, string> = {
   letterboxd: 'source_letterboxd',
   telerama: 'source_telerama',
   'telerama-abonnes': 'source_telerama_abonnes',
+};
+
+/** The service whose API key a source needs, which isn't always the source itself. */
+const KEY_SERVICES: Partial<Record<SourceId, string>> = {
+  tmdb: 'TMDB',
+  imdb: 'OMDb',
+  rottentomatoes: 'OMDb',
+  metacritic: 'OMDb',
 };
 
 async function init() {
@@ -244,23 +257,24 @@ function renderOkRatingRow(result: Extract<RatingResult, { status: 'ok' }>): HTM
     row.appendChild(count);
   }
 
-  const ratingUrl = result.rating.url && httpsUrl(result.rating.url);
-  if (ratingUrl) {
-    const link = document.createElement('a');
-    link.href = ratingUrl;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.className = 'source-link';
-    link.textContent = '↗';
-    link.setAttribute(
-      'aria-label',
-      t('popup_openOn', t(SOURCE_LABELS[result.rating.source] || result.rating.source)),
-    );
-    link.title = link.getAttribute('aria-label')!;
-    row.appendChild(link);
-  }
+  const link = createSourceLink(result.rating.source, result.rating.url);
+  if (link) row.appendChild(link);
 
   return row;
+}
+
+function createSourceLink(source: SourceId, url: string | undefined): HTMLElement | null {
+  const safeUrl = url && httpsUrl(url);
+  if (!safeUrl) return null;
+  const link = document.createElement('a');
+  link.href = safeUrl;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.className = 'source-link';
+  link.textContent = '↗';
+  link.setAttribute('aria-label', t('popup_openOn', t(SOURCE_LABELS[source] || source)));
+  link.title = link.getAttribute('aria-label')!;
+  return link;
 }
 
 function renderUnavailableRatingRow(
@@ -276,8 +290,14 @@ function renderUnavailableRatingRow(
 
   const reason = document.createElement('span');
   reason.className = 'rating-reason';
-  reason.textContent = t(result.reasonKey);
+  reason.textContent =
+    result.reasonKey === 'err_no_key'
+      ? t('err_no_key', KEY_SERVICES[result.source] ?? '')
+      : t(result.reasonKey);
   row.appendChild(reason);
+
+  const sourceLink = createSourceLink(result.source, result.url);
+  if (sourceLink) row.appendChild(sourceLink);
 
   if (result.reasonKey === 'err_no_key' || result.reasonKey === 'err_bad_key') {
     const link = document.createElement('a');

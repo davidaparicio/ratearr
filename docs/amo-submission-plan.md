@@ -11,7 +11,7 @@
 - [x] LICENSE file (MIT)
 - [x] PRIVACY.md (lists all 6 API services and 9 detection sites)
 - [x] Build: `npm run build:firefox` produces `.output/firefox-mv2/` (~130 KB)
-- [x] 326 tests passing
+- [x] 346 tests passing
 - [x] All strings i18n'd (5 locales: EN, FR, ES, DE, IT)
 
 ### Before submitting a version (manual steps)
@@ -56,7 +56,7 @@ Ratearr shows you aggregated movie & TV ratings from 10 sources in one popup.
 
 RATING SOURCES
 • TMDB
-• IMDb, Rotten Tomatoes, Metacritic (through OMDb, when it has them)
+• IMDb, Rotten Tomatoes, Metacritic (through OMDb, when it has them; otherwise a link to search Rotten Tomatoes)
 • Allociné (Presse + Spectateurs)
 • SensCritique
 • Letterboxd (films only)
@@ -95,7 +95,7 @@ Ratearr réunit dans une seule popup les notes de films et séries de 10 sources
 
 SOURCES DE NOTES
 • TMDB
-• IMDb, Rotten Tomatoes, Metacritic (via OMDb, quand il les fournit)
+• IMDb, Rotten Tomatoes, Metacritic (via OMDb, quand il les fournit ; sinon, un lien de recherche sur Rotten Tomatoes)
 • Allociné (Presse + Spectateurs)
 • SensCritique
 • Letterboxd (films uniquement)
