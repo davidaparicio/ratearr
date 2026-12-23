@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Firefox manifest now declares `data_collection_permissions` (AMO requirement since Nov 2025)
 - Removed `suppressWarnings: { firefoxDataCollection: true }` workaround
 - The popup says when the TMDB API key is missing, and offers Refresh after an error
+- When OMDb gives no Rotten Tomatoes score, the popup says "Not provided by OMDb" instead of "Not found" and links to a Rotten Tomatoes search
+- The missing-key message of IMDb, Rotten Tomatoes and Metacritic names OMDb, whose key they need
 - The Firefox declaration is now `websiteContent` instead of `none`: titles read from pages are sent to TMDB and the rating sources
 - Firefox 140 or later is now required, the first desktop version that shows the `data_collection_permissions` declaration
 
@@ -31,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Allociné listing pages are no longer looked up as films, nor scores read from other films' cards
 - IMDb episode pages show the ratings of the series
 - IMDb, Rotten Tomatoes and Metacritic are retried when TMDB failed to give the IMDb id
+- OMDb errors other than an unknown title are retried instead of cached as "not found"
 
 ## [0.1.0] - 2026-08-17
 

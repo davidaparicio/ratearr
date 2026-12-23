@@ -13,6 +13,7 @@ interface OmdbRating {
 
 interface OmdbResponse {
   Response: string;
+  Title?: string;
   imdbRating?: string;
   imdbVotes?: string;
   imdbID?: string;
@@ -55,31 +56,55 @@ const SOURCE_EXTRACTORS: SourceExtractor[] = [
   },
 ];
 
+/** The errors that are OMDb's final answer; any other may be gone on the next attempt. */
+const FINAL_ERRORS = /not found|incorrect imdb id/i;
+
+function rottenTomatoesSearchUrl(title: string): string {
+  return `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`;
+}
+
+/** OMDb answered, but without a rating for `source`. */
+function missingRating(source: SourceId, title?: string): RatingResult {
+  if (source !== 'rottentomatoes') {
+    return { status: 'unavailable', source, reasonKey: 'err_not_found' };
+  }
+  // The film may well have a score on Rotten Tomatoes itself, so offer a search.
+  return {
+    status: 'unavailable',
+    source,
+    reasonKey: 'err_not_provided_omdb',
+    ...(title && { url: rottenTomatoesSearchUrl(title) }),
+  };
+}
+
 export function parseOmdbResponse(
   data: OmdbResponse,
   imdbId?: string,
   title?: string,
 ): RatingResult[] {
   if (data.Response === 'False') {
-    return SOURCE_EXTRACTORS.map(({ source }) => ({
-      status: 'unavailable' as const,
-      source,
-      reasonKey: 'err_not_found',
-    }));
+    const isFinal = FINAL_ERRORS.test(data.Error ?? '');
+    return SOURCE_EXTRACTORS.map(({ source }) =>
+      isFinal
+        ? missingRating(source, title)
+        : { status: 'unavailable' as const, source, reasonKey: 'err_network' },
+    );
   }
+
+  // Rotten Tomatoes is in English, like OMDb's title; ours may not be.
+  const rtTitle = data.Title || title;
 
   return SOURCE_EXTRACTORS.map(({ source, extract }) => {
     const parsed = extract(data);
     if (parsed) {
       const rating: Rating = { source, ...parsed };
       if (source === 'imdb' && imdbId) rating.url = `https://www.imdb.com/title/${imdbId}/`;
-      if (source === 'rottentomatoes' && title)
-        rating.url = `https://www.rottentomatoes.com/search?search=${encodeURIComponent(title)}`;
+      if (source === 'rottentomatoes' && rtTitle) rating.url = rottenTomatoesSearchUrl(rtTitle);
       if (source === 'metacritic' && title)
         rating.url = `https://www.metacritic.com/search/${encodeURIComponent(title)}/`;
       return { status: 'ok' as const, rating };
     }
-    return { status: 'unavailable' as const, source, reasonKey: 'err_not_found' };
+    return missingRating(source, rtTitle);
   });
 }
 

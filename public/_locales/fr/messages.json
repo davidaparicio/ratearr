@@ -121,7 +121,13 @@
     "message": "Le public note mieux que la presse sur Allociné"
   },
   "err_no_key": {
-    "message": "Clé API requise"
+    "message": "Clé API $SERVICE$ requise",
+    "placeholders": {
+      "service": { "content": "$1" }
+    }
+  },
+  "err_not_provided_omdb": {
+    "message": "Non fourni par OMDb"
   },
   "err_not_found": {
     "message": "Introuvable"

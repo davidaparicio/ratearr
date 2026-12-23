@@ -31,7 +31,13 @@ export interface Rating {
 
 export type RatingResult =
   | { status: 'ok'; rating: Rating }
-  | { status: 'unavailable'; source: SourceId; reasonKey: string };
+  | {
+      status: 'unavailable';
+      source: SourceId;
+      reasonKey: string;
+      /** Where to look the rating up by hand. */
+      url?: string;
+    };
 
 export interface TitleQuery {
   title: string;
